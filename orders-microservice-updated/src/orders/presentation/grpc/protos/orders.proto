@@ -1,0 +1,151 @@
+syntax = "proto3";
+
+package orders;
+
+// Serviço de pedidos
+service OrdersService {
+  // Obtém os produtos de um pedido (SEL-13)
+  rpc GetOrderProducts (GetOrderProductsRequest) returns (GetOrderProductsResponse);
+  
+  // Obtém contadores de pedidos por status (SEL-4)
+  rpc GetOrdersStatusCount (GetOrdersStatusCountRequest) returns (GetOrdersStatusCountResponse);
+  
+  // Obtém um pedido pelo ID
+  rpc GetOrderById (GetOrderByIdRequest) returns (Order);
+  
+  // Obtém pedidos pelo ID do vendedor
+  rpc GetOrdersBySellerId (GetOrdersBySellerIdRequest) returns (GetOrdersBySellerIdResponse);
+}
+
+// Requisição para obter produtos de um pedido
+message GetOrderProductsRequest {
+  string orderId = 1;
+  int32 limit = 2;
+}
+
+// Resposta com produtos de um pedido
+message GetOrderProductsResponse {
+  repeated OrderProduct products = 1;
+  int32 totalCount = 2;
+  int32 remainingCount = 3;
+  bool hasMore = 4;
+}
+
+// Requisição para obter contadores de pedidos
+message GetOrdersStatusCountRequest {
+  int32 sellerId = 1;
+}
+
+// Resposta com contadores de pedidos
+message GetOrdersStatusCountResponse {
+  int32 openOrders = 1;
+  int32 returnsOrders = 2;
+  int32 finishedOrders = 3;
+  int32 totalOrders = 4;
+}
+
+// Requisição para obter um pedido pelo ID
+message GetOrderByIdRequest {
+  string orderId = 1;
+}
+
+// Requisição para obter pedidos pelo ID do vendedor
+message GetOrdersBySellerIdRequest {
+  int32 sellerId = 1;
+  string status = 2;
+  int32 page = 3;
+  int32 limit = 4;
+}
+
+// Resposta com lista de pedidos
+message GetOrdersBySellerIdResponse {
+  repeated Order orders = 1;
+  Pagination pagination = 2;
+}
+
+// Informações de paginação
+message Pagination {
+  int32 page = 1;
+  int32 limit = 2;
+  int32 totalItems = 3;
+  int32 totalPages = 4;
+}
+
+// Pedido
+message Order {
+  int32 orderId = 1;
+  Customer customer = 2;
+  ShippingAddress shippingAddress = 3;
+  Seller seller = 4;
+  repeated OrderPackage orderPackages = 5;
+  string status = 6;
+  string orderDate = 7;
+  double totalPrice = 8;
+}
+
+// Cliente
+message Customer {
+  string customerId = 1;
+  string name = 2;
+  string cpf = 3;
+  float rating = 4;
+}
+
+// Endereço de entrega
+message ShippingAddress {
+  string shippingAddressId = 1;
+  string street = 2;
+  string number = 3;
+  string zipCode = 4;
+  string city = 5;
+  string state = 6;
+}
+
+// Vendedor
+message Seller {
+  string sellerId = 1;
+  string sellerName = 2;
+  string cpfCnpj = 3;
+}
+
+// Pacote de pedido
+message OrderPackage {
+  int32 orderPackageId = 1;
+  string status = 2;
+  string orderDatetime = 3;
+  string deliveryDeadline = 4;
+  string newDeliveryDeadline = 5;
+  double discount = 6;
+  string carrier = 7;
+  string shippingType = 8;
+  double shippingCost = 9;
+  double commission = 10;
+  double totalPrice = 11;
+  repeated OrderPackageItem orderPackageItems = 12;
+}
+
+// Item de pacote de pedido
+message OrderPackageItem {
+  int32 productId = 1;
+  string sku = 2;
+  string title = 3;
+  int32 quantity = 4;
+  double unitPrice = 5;
+  double totalItemPrice = 6;
+  string imageUrl = 7;
+  string optimizedImageUrl = 8;
+  string shippingModel = 9;
+}
+
+// Produto de pedido
+message OrderProduct {
+  int32 productId = 1;
+  string sku = 2;
+  string title = 3;
+  int32 quantity = 4;
+  double unitPrice = 5;
+  double totalPrice = 6;
+  string imageUrl = 7;
+  string optimizedImageUrl = 8;
+  string shippingModel = 9;
+}

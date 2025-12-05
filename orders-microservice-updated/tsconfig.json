@@ -1,0 +1,29 @@
+{
+  "compilerOptions": {
+    "module": "commonjs",
+    "declaration": true,
+    "removeComments": true,
+    "emitDecoratorMetadata": true,
+    "experimentalDecorators": true,
+    "allowSyntheticDefaultImports": true,
+    "target": "ES2020",
+    "sourceMap": true,
+    "outDir": "./dist",
+    "baseUrl": "./src", // Define a pasta 'src' como base para a resolução de módulos
+    "rootDir": "./src", // Define a pasta 'src' como raiz do código-fonte
+    "incremental": true,
+    "skipLibCheck": true,
+    "strictNullChecks": false,
+    "noImplicitAny": false,
+    "strictBindCallApply": false,
+    "forceConsistentCasingInFileNames": false,
+    "noFallthroughCasesInSwitch": false,
+    "moduleResolution": "node",
+    "esModuleInterop": true,
+    "paths": {
+      // Define o alias '@/' para ser mapeado para o diretório 'src'
+      "@/*": ["*"]
+    }
+  },
+  "exclude": ["node_modules", "dist"]
+}

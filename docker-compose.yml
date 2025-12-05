@@ -1,0 +1,154 @@
+version: '3.8'
+
+services:
+  fcx-orders-read-db:
+    image: postgres:14-alpine
+    container_name: fcx-orders-read-db
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: fcx_orders_read
+    ports:
+      - "5434:5432"
+    volumes:
+      - fcx-orders-read-data:/var/lib/postgresql/data
+      - ./orders-microservice-updated/src/orders/infrastructure/database/scripts/postgresql/init-read.sql:/docker-entrypoint-initdb.d/init.sql
+    networks:
+      - fcx-network
+
+  fcx-orders-write-db:
+    image: postgres:14-alpine
+    container_name: fcx-orders-write-db
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: fcx_orders_write
+    ports:
+      - "5433:5432"
+    volumes:
+      - fcx-orders-write-data:/var/lib/postgresql/data
+      - ./orders-microservice-updated/src/orders/infrastructure/database/scripts/postgresql/init-write.sql:/docker-entrypoint-initdb.d/init.sql
+    networks:
+      - fcx-network
+
+  fcx-redis:
+    image: redis:7-alpine
+    container_name: fcx-redis
+    ports:
+      - "6380:6379"
+    volumes:
+      - fcx-redis-data:/data
+    networks:
+      - fcx-network
+
+  fcx-zookeeper:
+    image: confluentinc/cp-zookeeper:7.3.0
+    container_name: fcx-zookeeper
+    environment:
+      ZOOKEEPER_CLIENT_PORT: 2181
+      ZOOKEEPER_TICK_TIME: 2000
+    ports:
+      - "2181:2181"
+    networks:
+      - fcx-network
+
+  fcx-kafka:
+    image: confluentinc/cp-kafka:7.3.0
+    container_name: fcx-kafka
+    depends_on:
+      - fcx-zookeeper
+    ports:
+      - "9092:9092"
+    environment:
+      KAFKA_BROKER_ID: 1
+      KAFKA_ZOOKEEPER_CONNECT: fcx-zookeeper:2181
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://fcx-kafka:29092,PLAINTEXT_HOST://localhost:9092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
+    networks:
+      - fcx-network
+
+  fcx-kafka-ui:
+    image: provectuslabs/kafka-ui:latest
+    container_name: fcx-kafka-ui
+    depends_on:
+      - fcx-kafka
+    ports:
+      - "8080:8080"
+    environment:
+      KAFKA_CLUSTERS_0_NAME: fcx-kafka
+      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: fcx-kafka:29092
+      KAFKA_CLUSTERS_0_ZOOKEEPER: fcx-zookeeper:2181
+    networks:
+      - fcx-network
+
+  fcx-orders-microservice:
+    build:
+      context: ./orders-microservice-updated
+      dockerfile: Dockerfile
+    container_name: fcx-orders-microservice
+    depends_on:
+      - fcx-orders-read-db
+      - fcx-orders-write-db
+      - fcx-redis
+      - fcx-kafka
+    ports:
+      - "3000:3000"
+      - "50051:50051"
+    environment:
+      APP_PORT: 3000
+      APP_ENV: development
+      GRPC_PORT: 50051
+      DB_READ_HOST: fcx-orders-read-db
+      DB_READ_PORT: 5432
+      DB_READ_USERNAME: postgres
+      DB_READ_PASSWORD: postgres
+      DB_READ_DATABASE: fcx_orders_read
+      DB_WRITE_HOST: fcx-orders-write-db
+      DB_WRITE_PORT: 5432
+      DB_WRITE_USERNAME: postgres
+      DB_WRITE_PASSWORD: postgres
+      DB_WRITE_DATABASE: fcx_orders_write
+      REDIS_HOST: fcx-redis
+      REDIS_PORT: 6379
+      KAFKA_BROKERS: fcx-kafka:29092
+    volumes:
+      - ./orders-microservice-updated:/app
+      - orders-microservice-node-modules:/app/node_modules
+    networks:
+      - fcx-network
+
+  fcx-bff-web:
+    build:
+      context: ./bff-web-updated
+      dockerfile: Dockerfile
+    container_name: fcx-bff-web
+    depends_on:
+      - fcx-orders-microservice
+      - fcx-redis
+    ports:
+      - "4000:4000"
+    environment:
+      APP_PORT: 4000
+      APP_ENV: development
+      REDIS_HOST: fcx-redis
+      REDIS_PORT: 6379
+      ORDERS_GRPC_URL: fcx-orders-microservice:50051
+    volumes:
+      - ./bff-web-updated:/app
+      - bff-web-node-modules:/app/node_modules
+    networks:
+      - fcx-network
+
+volumes:
+  fcx-orders-read-data:
+  fcx-orders-write-data:
+  fcx-redis-data:
+  orders-microservice-node-modules:
+  bff-web-node-modules:
+
+networks:
+  fcx-network:
+    driver: bridge
